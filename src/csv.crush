@@ -1,0 +1,105 @@
+// ============================================================================
+// csv.crush — Pure-Crush RFC 4180 CSV/TSV Parser & Writer (Zero Capabilities)
+// ============================================================================
+// API:
+//   - csv_parse(text, delim)         -> [[String]]
+//   - csv_parse_records(text, delim) -> [Map] (first row as headers)
+//   - csv_stringify(rows, delim)     -> RFC 4180 CSV string
+// ============================================================================
+
+fn csv_parse(text, delim) {
+    let s = str.replace(text, "\r\n", "\n")
+    let n = str.len(s)
+    let rows = []
+    let row = []
+    let field = []
+    let in_quotes = false
+    let i = 0
+    while i < n {
+        let ch = str.char_at(s, i)
+        if in_quotes {
+            if ch == "\"" {
+                if i + 1 < n && str.char_at(s, i + 1) == "\"" {
+                    field.push("\"")
+                    i = i + 2
+                } else {
+                    in_quotes = false
+                    i = i + 1
+                }
+            } else {
+                field.push(ch)
+                i = i + 1
+            }
+        } else {
+            if ch == "\"" && len(field) == 0 {
+                in_quotes = true
+                i = i + 1
+            } else {
+                if ch == delim {
+                    row.push(str.join(field, ""))
+                    field = []
+                    i = i + 1
+                } else {
+                    if ch == "\n" {
+                        row.push(str.join(field, ""))
+                        rows.push(row)
+                        row = []
+                        field = []
+                        i = i + 1
+                    } else {
+                        field.push(ch)
+                        i = i + 1
+                    }
+                }
+            }
+        }
+    }
+    if len(field) > 0 || len(row) > 0 {
+        row.push(str.join(field, ""))
+        rows.push(row)
+    }
+    return rows
+}
+
+fn csv_parse_records(text, delim) {
+    let rows = csv_parse(text, delim)
+    if len(rows) < 2 {
+        return []
+    }
+    let headers = rows[0]
+    let out = []
+    for r in 1..len(rows) {
+        let row = rows[r]
+        let rec = {}
+        for c in 0..len(headers) {
+            let val = ""
+            if c < len(row) {
+                val = row[c]
+            }
+            rec[headers[c]] = val
+        }
+        out.push(rec)
+    }
+    return out
+}
+
+fn csv_escape_field(val, delim) {
+    let s = conv.to_str(val)
+    if str.contains(s, delim) || str.contains(s, "\"") || str.contains(s, "\n") || str.contains(s, "\r") {
+        return "\"" + str.replace(s, "\"", "\"\"") + "\""
+    }
+    return s
+}
+
+fn csv_stringify(rows, delim) {
+    let lines = []
+    for r in 0..len(rows) {
+        let row = rows[r]
+        let cols = []
+        for c in 0..len(row) {
+            cols.push(csv_escape_field(row[c], delim))
+        }
+        lines.push(str.join(cols, delim))
+    }
+    return str.join(lines, "\n")
+}

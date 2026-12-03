@@ -1,0 +1,25 @@
+import csv { csv_parse, csv_parse_records, csv_stringify }
+import crush_test { suite_new, suite_test, suite_run, assert_eq }
+
+fn main() {
+    let s = suite_new("csv.crush", "tests/test_csv.crush")
+
+    suite_test(s, "RFC 4180 quoted fields, embedded commas, newlines, and escaped quotes", || {
+        let raw = "name,note,score\n\"Ada, Lovelace\",\"says \"\"hi\"\"\",100\nGrace,\"line1\nline2\",99\n"
+        let recs = csv_parse_records(raw, ",")
+        assert_eq(len(recs), 2, "2 records")
+        assert_eq(recs[0].name, "Ada, Lovelace", "embedded comma")
+        assert_eq(recs[0].note, "says \"hi\"", "escaped quotes")
+        assert_eq(recs[1].note, "line1\nline2", "embedded newline")
+    })
+
+    suite_test(s, "round-trip stringify & TSV support", || {
+        let rows = [["a", "b,c", "d\"e"], ["1", "2", "3"]]
+        let out = csv_stringify(rows, ",")
+        assert_eq(csv_parse(out, ","), rows, "CSV round-trip")
+        let tsv = csv_stringify([["k", "v"], ["x", "1"]], "\t")
+        assert_eq(csv_parse(tsv, "\t"), [["k", "v"], ["x", "1"]], "TSV round-trip")
+    })
+
+    suite_run(s, "text", "")
+}
