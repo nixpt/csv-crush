@@ -7,7 +7,7 @@
 //   - csv_stringify(rows, delim)     -> RFC 4180 CSV string
 // ============================================================================
 
-fn csv_parse(text, delim) {
+pub fn csv_parse(text, delim) {
     let s = str.replace(text, "\r\n", "\n")
     let n = str.len(s)
     let rows = []
@@ -61,7 +61,7 @@ fn csv_parse(text, delim) {
     return rows
 }
 
-fn csv_parse_records(text, delim) {
+pub fn csv_parse_records(text, delim) {
     let rows = csv_parse(text, delim)
     if len(rows) < 2 {
         return []
@@ -83,7 +83,7 @@ fn csv_parse_records(text, delim) {
     return out
 }
 
-fn csv_escape_field(val, delim) {
+pub fn csv_escape_field(val, delim) {
     let s = conv.to_str(val)
     if str.contains(s, delim) || str.contains(s, "\"") || str.contains(s, "\n") || str.contains(s, "\r") {
         return "\"" + str.replace(s, "\"", "\"\"") + "\""
@@ -91,7 +91,7 @@ fn csv_escape_field(val, delim) {
     return s
 }
 
-fn csv_stringify(rows, delim) {
+pub fn csv_stringify(rows, delim) {
     let lines = []
     for r in 0..len(rows) {
         let row = rows[r]
